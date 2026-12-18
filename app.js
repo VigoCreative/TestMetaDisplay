@@ -3,7 +3,7 @@
 'use strict';
 
 const results = {};          // nom du test -> 'ok' | 'fail' | 'na'
-const TOTAL = 11;
+const TOTAL = 12;
 
 function finite(v) { return typeof v === 'number' && Number.isFinite(v); }
 function fmt(v, d = 2) { return finite(v) ? v.toFixed(d) : '—'; }
@@ -217,25 +217,122 @@ window.addEventListener('popstate', () => {
   if (historyPushed) { historyPushed = false; setStatus('history', 'ok', 'Retour reçu (popstate)'); }
 });
 
-// 11. Caméra / micro : la doc dit qu'une app ajoutée par URL n'y a PAS accès — on vérifie
-async function testMedia() {
-  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
-    setStatus('media', 'na', 'getUserMedia absent (attendu pour une app ajoutée par URL)'); return;
+// 11 et 12. Caméra puis micro, une seule entrée à la fois (doc Meta : camera-and-mic)
+// Il faut un compte développeur vérifié + le mode développeur.
+// Rien n'est enregistré ni envoyé : image et son restent dans les lunettes.
+let capture = null;          // { kind, stream, timer, ctx }
+let capturePending = false;
+let captureId = 0;
+
+const CAPTURE_ERRORS = {
+  NotAllowedError: 'accès refusé (voir Permissions dans le menu de l\'app)',
+  NotFoundError: 'non exposé à l\'app (mode développeur actif ?)',
+  NotReadableError: 'déjà utilisé par une autre capture ou un appel',
+};
+
+function stopCapture() {
+  captureId++;
+  if (!capture) return;
+  const c = capture; capture = null;
+  clearInterval(c.timer);
+  c.stream.getTracks().forEach(t => t.stop());
+  if (c.ctx) c.ctx.close().catch(() => {});
+  if (c.kind === 'camera') {
+    const v = document.getElementById('cam-view');
+    v.srcObject = null; v.hidden = true;
+  } else {
+    document.getElementById('mic-bar').hidden = true;
   }
-  setStatus('media', 'run', 'demande caméra + micro…');
+  const el = document.getElementById('st-' + c.kind);
+  if (results[c.kind]) el.textContent = el.textContent.split('\n')[0] + '\narrêté';
+  else setStatus(c.kind, 'fail', 'arrêté avant de recevoir des données');
+}
+
+async function testCapture(kind, constraints, watch) {
+  if (capturePending) return;
+  if (capture) { const same = capture.kind === kind; stopCapture(); if (same) return; }
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    setStatus(kind, 'na', 'getUserMedia absent'); return;
+  }
+  const id = ++captureId;
+  capturePending = true;
+  delete results[kind];
+  setStatus(kind, 'run', 'demande d\'autorisation…');
   try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-    const kinds = s.getTracks().map(t => t.kind).join(' + ');
-    s.getTracks().forEach(t => t.stop());
-    setStatus('media', 'ok', 'accès obtenu : ' + kinds);
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    if (id !== captureId || document.hidden) {
+      stream.getTracks().forEach(t => t.stop());
+      setStatus(kind, 'fail', 'annulé, relance le test');
+      return;
+    }
+    capture = { kind, stream, timer: null, ctx: null };
+    stream.getTracks().forEach(t => t.addEventListener('ended', () => {
+      if (capture && capture.stream === stream) stopCapture();
+    }));
+    watch(stream);
   } catch (err) {
-    setStatus('media', 'na', err.name + ' (attendu pour une app ajoutée par URL)');
+    if (capture) stopCapture();
+    setStatus(kind, err.name === 'NotFoundError' ? 'na' : 'fail',
+      `${err.name} : ${CAPTURE_ERRORS[err.name] || err.message}`);
+  } finally {
+    capturePending = false;
   }
 }
 
+function testCamera() {
+  testCapture('camera', { video: true }, (stream) => {
+    const v = document.getElementById('cam-view');
+    v.srcObject = stream; v.hidden = false;
+    v.scrollIntoView({ block: 'nearest' });
+    setStatus('camera', 'run', 'attente de la première image…');
+    const t0 = performance.now();
+    let lastTime = -1, moves = 0;
+    capture.timer = setInterval(() => {
+      if (v.videoWidth && v.currentTime !== lastTime) { lastTime = v.currentTime; moves++; }
+      if (moves >= 3) {
+        const s = stream.getVideoTracks()[0].getSettings();
+        setStatus('camera', 'ok',
+          `image en direct ${v.videoWidth}×${v.videoHeight}, ${s.frameRate ? Math.round(s.frameRate) : '?'} img/s\nappuie encore pour arrêter`);
+      } else if (performance.now() - t0 > 6000) {
+        setStatus('camera', 'fail', 'autorisée, mais aucune image en 6 s');
+      }
+    }, 250);
+  });
+}
+
+function testMic() {
+  testCapture('mic', { audio: true }, (stream) => {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    capture.ctx = ctx;
+    ctx.resume().catch(() => {});
+    const an = ctx.createAnalyser();
+    an.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(an);   // analysé seulement, jamais rejoué
+    const buf = new Float32Array(an.fftSize);
+    document.getElementById('mic-bar').hidden = false;
+    const bar = document.getElementById('mic-level');
+    setStatus('mic', 'run', 'parle, la barre doit bouger…');
+    const t0 = performance.now();
+    let max = 0;
+    capture.timer = setInterval(() => {
+      an.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (const x of buf) sum += x * x;
+      const level = Math.min(100, Math.round(Math.sqrt(sum / buf.length) * 400));
+      max = Math.max(max, level);
+      bar.style.inlineSize = level + '%';
+      if (max >= 3) setStatus('mic', 'ok', `son reçu, niveau ${level} % (max ${max} %)\nappuie encore pour arrêter`);
+      else if (performance.now() - t0 > 8000) setStatus('mic', 'fail', 'autorisé, mais aucun son en 8 s');
+    }, 100);
+  });
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopCapture(); });
+window.addEventListener('pagehide', stopCapture);
+
 const RUN = {
   display: testDisplay, input: testInput, head: testHead, wrist: testWrist, gps: testGps,
-  battery: testBattery, speech: testSpeech, storage: testStorage, history: testHistory, media: testMedia,
+  battery: testBattery, speech: testSpeech, storage: testStorage, history: testHistory, camera: testCamera, mic: testMic,
 };
 
 document.addEventListener('click', (e) => {

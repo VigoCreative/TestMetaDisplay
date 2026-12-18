@@ -67,9 +67,16 @@
         <p class="status" id="st-history">—</p>
       </section>
 
-      <section class="test" data-test="media">
-        <button type="button" data-run="media">Caméra / micro</button>
-        <p class="status" id="st-media">—</p>
+      <section class="test" data-test="camera">
+        <button type="button" data-run="camera">Caméra</button>
+        <video id="cam-view" autoplay muted playsinline hidden></video>
+        <p class="status" id="st-camera">—</p>
+      </section>
+
+      <section class="test" data-test="mic">
+        <button type="button" data-run="mic">Micro</button>
+        <div id="mic-bar" class="bar" hidden><div id="mic-level"></div></div>
+        <p class="status" id="st-mic">—</p>
       </section>
     </main>
   </div>

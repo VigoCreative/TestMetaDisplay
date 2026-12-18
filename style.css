@@ -65,3 +65,16 @@ label { display: block; font-weight: 600; margin-block-end: 0.3rem; }
 .ok   { color: #7dffa0; }
 .fail { color: #ff8a8a; }
 .na   { color: #ffd479; }
+
+#cam-view {
+  display: block;
+  margin: 0.5rem auto 0;
+  block-size: 16rem;
+  max-inline-size: 100%;
+  border-radius: 0.6rem;
+  background: #000;
+}
+#cam-view[hidden], .bar[hidden] { display: none; }
+
+.bar { margin-block-start: 0.5rem; block-size: 1.2rem; border: 2px solid #6a6a6a; border-radius: 0.6rem; overflow: hidden; }
+#mic-level { block-size: 100%; inline-size: 0; background: #7dffa0; }

@@ -280,7 +280,9 @@ async function testCapture(kind, constraints, watch) {
 }
 
 function testCamera() {
-  testCapture('camera', { video: true }, (stream) => {
+  // 720 × 1280 = maximum documenté pour une web app (défaut : 480 × 640)
+  const video = { width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 30 } };
+  testCapture('camera', { video }, (stream) => {
     const v = document.getElementById('cam-view');
     v.srcObject = stream; v.hidden = false;
     v.scrollIntoView({ block: 'nearest' });

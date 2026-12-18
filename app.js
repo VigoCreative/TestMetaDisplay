@@ -332,9 +332,21 @@ function testMic() {
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopCapture(); });
 window.addEventListener('pagehide', stopCapture);
 
+// Essai hors décompte : la vibration n'est pas documentée par Meta pour les web apps.
+// navigator.vibrate() peut répondre « oui » sans rien faire vibrer : seul le porteur peut juger.
+function testVibrate() {
+  if (typeof navigator.vibrate !== 'function') {
+    setStatus('vibrate', 'run', 'commande absente de ce navigateur, pas de vibration possible'); return;
+  }
+  const accepted = navigator.vibrate([400, 200, 400, 200, 800]);
+  setStatus('vibrate', 'run', accepted
+    ? 'commande acceptée : 2 courtes + 1 longue.\nAs-tu senti quelque chose, au poignet ou sur les lunettes ?'
+    : 'commande refusée par le navigateur');
+}
+
 const RUN = {
   display: testDisplay, input: testInput, head: testHead, wrist: testWrist, gps: testGps,
-  battery: testBattery, speech: testSpeech, storage: testStorage, history: testHistory, camera: testCamera, mic: testMic,
+  battery: testBattery, speech: testSpeech, storage: testStorage, history: testHistory, camera: testCamera, mic: testMic, vibrate: testVibrate,
 };
 
 document.addEventListener('click', (e) => {

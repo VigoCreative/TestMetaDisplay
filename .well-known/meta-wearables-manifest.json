@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "name": "Unit Test",
+  "description": "Vigo Creative : test des capacités des Meta Ray-Ban Display.",
+  "appearance": {
+    "theme_color": "#2E8B57",
+    "icon": {
+      "src": "../icon.svg",
+      "type": "monochrome"
+    }
+  }
+}

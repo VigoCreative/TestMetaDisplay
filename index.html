@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Vigo Creative : test des capacités des Meta Ray-Ban Display">
+  <meta name="mrbd-web-app-capable" content="yes">
+  <title>MRBD Unit Test</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top">
+      <h1>MRBD Unit Test</h1>
+      <p id="summary" class="summary">0 test lancé</p>
+    </header>
+
+    <main class="content" id="tests">
+      <section class="test" data-test="display">
+        <button type="button" data-run="display">Affichage</button>
+        <p class="status" id="st-display">—</p>
+      </section>
+
+      <section class="test" data-test="input">
+        <button type="button" data-run="input">Entrées (pavé / Neural Band)</button>
+        <p class="status" id="st-input">Bouge dans un sens, puis valide.</p>
+      </section>
+
+      <section class="test" data-test="head">
+        <button type="button" data-run="head">Capteurs tête</button>
+        <p class="status" id="st-head">—</p>
+      </section>
+
+      <section class="test" data-test="wrist">
+        <button type="button" data-run="wrist">Poignet Neural Band</button>
+        <p class="status" id="st-wrist">—</p>
+      </section>
+
+      <section class="test" data-test="gps">
+        <button type="button" data-run="gps">Position GPS</button>
+        <p class="status" id="st-gps">—</p>
+      </section>
+
+      <section class="test" data-test="battery">
+        <button type="button" data-run="battery">Batterie</button>
+        <p class="status" id="st-battery">—</p>
+      </section>
+
+      <section class="test" data-test="speech">
+        <button type="button" data-run="speech">Voix</button>
+        <p class="status" id="st-speech">—</p>
+      </section>
+
+      <section class="test" data-test="storage">
+        <button type="button" data-run="storage">Stockage</button>
+        <p class="status" id="st-storage">—</p>
+      </section>
+
+      <section class="test" data-test="text">
+        <label for="text-field">Saisie texte</label>
+        <input id="text-field" type="text" placeholder="Écris ou dicte">
+        <p class="status" id="st-text">—</p>
+      </section>
+
+      <section class="test" data-test="history">
+        <button type="button" data-run="history">Historique (Retour)</button>
+        <p class="status" id="st-history">—</p>
+      </section>
+
+      <section class="test" data-test="media">
+        <button type="button" data-run="media">Caméra / micro</button>
+        <p class="status" id="st-media">—</p>
+      </section>
+    </main>
+  </div>
+  <script src="./app.js"></script>
+</body>
+</html>
